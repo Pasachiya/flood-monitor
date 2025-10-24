@@ -1,4 +1,5 @@
 import logging
+import uuid
 from urllib.parse import urlparse
 from typing import Dict, Optional, Any
 
@@ -80,7 +81,9 @@ def _ensure_client():
     scheme, host, port = _parse_broker(MQTT_BROKER_URL)
     use_tls = scheme == "mqtts"
 
-    client = mqtt.Client(client_id=MQTT_CLIENT_ID, clean_session=True, protocol=mqtt.MQTTv311)
+    # Generate unique client ID per run
+    unique_client_id = f"{MQTT_CLIENT_ID}-{uuid.uuid4().hex[:8]}"
+    client = mqtt.Client(client_id=unique_client_id, clean_session=True, protocol=mqtt.MQTTv311)
     client.enable_logger(logger)
 
     if MQTT_USERNAME:
@@ -98,7 +101,7 @@ def _ensure_client():
     # Backoff for reconnects
     client.reconnect_delay_set(min_delay=1, max_delay=30)
 
-    logger.info(f"Connecting to MQTT broker {host}:{port} (tls={use_tls}) as {MQTT_CLIENT_ID}")
+    logger.info(f"Connecting to MQTT broker {host}:{port} (tls={use_tls}) as {unique_client_id}")
     
     try:
         client.connect(host, port=port, keepalive=60)
